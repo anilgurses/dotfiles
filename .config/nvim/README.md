@@ -1,9 +1,7 @@
 # Neovim Config
 
 This config uses `lazy.nvim` and keeps plugin specs in `lua/user/*.lua`.
-The notes below are based on the current config in `lua/user/*.lua`, `lua/keymaps.lua`, and buffer-local LSP/NvimTree mappings.
-
-`<leader>` is `Space`.
+`<leader>` and `<localleader>` are `Space`.
 
 ## Plugin List
 
@@ -15,53 +13,41 @@ The notes below are based on the current config in `lua/user/*.lua`, `lua/keymap
 - `nvim-lualine/lualine.nvim`: statusline.
 - `akinsho/bufferline.nvim`: buffer tabs.
 - `famiu/bufdelete.nvim`: buffer deletion without breaking window layout.
-- `kyazdani42/nvim-tree.lua`: file explorer sidebar.
+- `nvim-tree/nvim-tree.lua`: file explorer sidebar (lazy-loaded on `<leader>e`).
 - `nvim-tree/nvim-web-devicons`: file icons.
 - `nvim-telescope/telescope.nvim`: fuzzy finder and search UI.
 - `nvim-telescope/telescope-fzf-native.nvim`: native sorter for Telescope.
 - `nvim-lua/plenary.nvim`: utility dependency used by Telescope and other plugins.
 - `ahmedkhalf/project.nvim`: project root detection and Telescope project picker.
-- `LunarVim/breadcrumbs.nvim`: code breadcrumbs.
 - `lukas-reineke/indent-blankline.nvim`: indent guides.
-- `folke/noice.nvim`: improved command-line and message UI.
-- `MunifTanjim/nui.nvim`: UI dependency for Noice and LeetCode.
-- `rcarriga/nvim-notify`: notifications.
 - `rmagatti/auto-session`: session save/restore.
-- `ethanholz/nvim-lastplace`: restore cursor position when reopening files.
+- `kevinhwang91/nvim-ufo` (+ `kevinhwang91/promise-async`): LSP/Treesitter/indent code folding.
 
 ### Editing and Completion
 
 - `saghen/blink.cmp`: completion engine.
 - `rafamadriz/friendly-snippets`: snippet collection for completion.
 - `windwp/nvim-autopairs`: auto-insert matching brackets and quotes.
-- `numToStr/Comment.nvim`: comment toggling.
-- `JoosepAlviste/nvim-ts-context-commentstring`: filetype-aware comment strings.
-- `junegunn/vim-easy-align`: interactive alignment.
-- `github/copilot.vim`: Copilot suggestions.
-- `kkoomen/vim-doge`: docblock generation.
-- `vim-scripts/DoxygenToolkit.vim`: Doxygen helpers for C/C++.
+- `junegunn/vim-easy-align`: interactive alignment (`ga`).
+- Native Neovim commenting (`gc`, `gcc`, mapped to `<leader>/`).
 
 ### Code Intelligence and Tooling
 
-- `neovim/nvim-lspconfig`: LSP client configuration.
-- `williamboman/mason.nvim`: external LSP/tool installer.
-- `williamboman/mason-lspconfig.nvim`: Mason bridge for `lspconfig`.
-- `nvimtools/none-ls.nvim`: formatters, completion, and code actions.
-- `nvim-treesitter/nvim-treesitter`: syntax highlighting and indentation from parsers.
-- `ludovicchabant/vim-gutentags`: automatic ctags generation.
+- `neovim/nvim-lspconfig`: LSP client configuration (uses native `vim.lsp.config` on Neovim 0.11+).
+- `mason-org/mason.nvim`: external LSP/tool installer.
+- `mason-org/mason-lspconfig.nvim`: Mason bridge for LSP servers.
+- `WhoIsSethDaniel/mason-tool-installer.nvim`: auto-installs formatters and linters (`ruff`, `shfmt`, `shellcheck`, `clang-format`, `checkmake`, `prettier`, `markdownlint-cli2`, `stylua`).
+- `stevearc/conform.nvim`: code formatting (`<leader>lf`).
+- `mfussenegger/nvim-lint`: standalone linting (`checkmake` for Makefiles, `markdownlint-cli2` for Markdown; Python, Bash, and C/C++ are linted via `ruff`, `bashls`+`shellcheck`, and `clangd --clang-tidy`).
+- `nvim-treesitter/nvim-treesitter`: syntax highlighting and indentation.
 - `lewis6991/gitsigns.nvim`: git signs and blame.
-- `liuchengxu/vista.vim`: symbol outline.
-- `mfussenegger/nvim-dap`: debugger integration.
-- `rcarriga/nvim-dap-ui`: debugger UI.
 
 ### Language and Utility Plugins
 
-- `lervag/vimtex`: LaTeX workflow.
-- `bfrg/vim-cpp-modern`: modern C++ highlighting.
-- `kawre/leetcode.nvim`: LeetCode integration.
-- `akinsho/toggleterm.nvim`: floating terminal.
+- `lervag/vimtex`: LaTeX workflow (`latexmk` + `okular`).
+- `akinsho/toggleterm.nvim`: floating terminal and Lazygit integration (lazy-loaded).
 - `folke/todo-comments.nvim`: highlight TODO/FIXME/NOTE comments.
-- `wakatime/vim-wakatime`: coding activity tracking.
+- `wakatime/vim-wakatime`: coding activity tracking (disabled by default; set `enabled = true` in `lua/user/time_tracker.lua` to enable).
 
 ## Important Keymaps
 
@@ -74,13 +60,16 @@ The notes below are based on the current config in `lua/user/*.lua`, `lua/keymap
 - `<S-q>`: close current buffer.
 - `<leader>q`: quit all after cleaning terminal buffers.
 - `<leader>h`: clear search highlight.
+- `<leader>v`: vertical split.
 
 ### Search and Project Navigation
 
 - `<leader>ff`: Telescope file search.
 - `<leader>ft`: Telescope live grep.
 - `<leader>fp`: Telescope project picker.
-- `<leader>fb`: Telescope buffers.
+- `<leader>fb` / `<leader>bb`: Telescope buffers.
+- `<leader>fg`: Telescope git branches.
+- `<leader>fc`: Telescope colorscheme picker.
 - `<leader>fr`: Telescope recent files.
 - `<leader>fl`: resume last Telescope picker.
 - `<leader>fh`: Telescope help tags.
@@ -89,69 +78,43 @@ The notes below are based on the current config in `lua/user/*.lua`, `lua/keymap
 ### File Tree
 
 - `<leader>e`: toggle NvimTree.
-- Inside NvimTree:
-- `l`, `o`, `<CR>`: open file.
-- `h`: close directory / go to parent.
-- `v`: open in vertical split.
-- `a`: create file or directory.
-- `d`: delete.
-- `r`: rename.
-- `H`: toggle dotfiles.
-- `I`: toggle gitignored files.
+- Inside NvimTree: `l`/`o`/`<CR>` open, `h` close directory, `v` vertical split, `a` create, `d` delete, `r` rename, `H` dotfiles, `I` gitignored.
 
-### LSP
+### LSP & Formatting
 
-- `gd`: go to definition.
-- `gD`: go to declaration.
-- `gI`: go to implementation.
-- `gr`: list references.
+- `gd` / `<C-LeftMouse>` / `gD` / `gI` / `gr`: definition / declaration / implementation / references.
 - `K`: hover documentation.
 - `gl`: line diagnostics popup.
 - `<leader>la`: code action.
 - `<leader>lr`: rename symbol.
-- `<leader>lf`: format buffer.
+- `<leader>lf`: format buffer/selection via `conform.nvim`.
 - `<leader>ls`: signature help.
 - `<leader>lj`, `<leader>lk`: next/previous diagnostic.
 - `<leader>lq`: push diagnostics to the location list.
-- `<leader>li`: `LspInfo`.
-- `<leader>lI`: `Mason`.
+- `<leader>li` / `<leader>lI`: `LspInfo` / `Mason`.
 
-### Git, Terminal, and Debugging
+### Git and Terminal
 
 - `<leader>gg`: toggle Lazygit terminal.
-- `<leader>t`: toggle floating terminal.
-- `<C-\\>`: ToggleTerm open mapping.
-- `<leader>db`: toggle breakpoint.
-- `<leader>dc`: continue.
-- `<leader>di`: step into.
-- `<leader>do`: step over.
-- `<leader>dO`: step out.
-- `<leader>dr`: toggle DAP REPL.
-- `<leader>dl`: run last debug session.
-- `<leader>du`: toggle DAP UI.
-- `<leader>dt`: terminate debugging.
+- `<leader>t` / `<C-\>`: toggle floating terminal.
 
-### Editing Helpers
+### Editing Helpers & Folding
 
-- `<leader>/`: toggle comments in normal or visual mode.
+- `<leader>/`: toggle comments (native Neovim `gcc`/`gc`).
 - `ga`: EasyAlign operator.
 - `<M-e>`: autopairs fast wrap.
-- `<C-J>` in insert mode: accept Copilot suggestion.
+- `zR` / `zM` / `zp`: open all folds / close all folds / peek folded lines (`nvim-ufo`).
 
 ### Build and Run
 
 - `<leader>fs`: write file.
-- `<leader>fc`: start `:w` with a custom target/path.
+- `<leader>fw`: start `:w ` with a custom path.
 - `<leader>bd`: run `:BuildInContainer`.
 - `<leader>br`: open build logs with `:BuildContainerLogs`.
 - `<leader>bl`: set background to light.
-- `<leader>rp`: save and run current Python file with `python3`.
-- `<leader>rpa`: save and run current Python file with custom args.
-- `<leader>v`: toggle Vista outline.
+- `<leader>rp` / `<leader>rpa`: save and run current Python file (with optional args).
 
 ## Notes
 
-- `which-key` is enabled, so pressing `<leader>` shows the available groups and mappings.
-- `Mason` is configured for `lua_ls`, `html`, `pyright`, `bashls`, `jsonls`, `yamlls`, `clangd`, `cmake`, `dockerls`, `docker_compose_language_service`, and `opencl_ls`.
-- `none-ls` enables `stylua`, `prettier`, and `black`, plus spell completion and gitsigns code actions.
-- Some older mappings may still exist in the config, but this README only lists the ones that are part of the current active workflow.
+- Run `:Lazy clean` after pulling to remove previously installed plugins that were deleted from `lua/user/`.
+- Mason automatically installs configured LSPs (`pyright`, `ruff`, `bashls`, `clangd`, `autotools_ls`, `marksman`, etc.) and tools (`ruff`, `shfmt`, `shellcheck`, `clang-format`, `checkmake`, `prettier`, `markdownlint-cli2`, `stylua`) in the background; you can also trigger them manually with `:MasonToolsInstall`.

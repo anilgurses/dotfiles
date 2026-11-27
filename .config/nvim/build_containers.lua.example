@@ -1,0 +1,16 @@
+-- Copy this file to `build_containers.lua` (gitignored) and fill in your local
+-- project paths and container names.
+return {
+  default_engine = "docker",
+  user = "0",
+  bd_alias = "make -j 12 && make install && ldconfig",
+  projects = {
+    ["/path/to/your/project"] = {
+      run_all = true,
+      user = "0",
+      containers = {
+        { name = "my-container", workdir = "/workspace/build", label = "my-container" },
+      },
+    },
+  },
+}

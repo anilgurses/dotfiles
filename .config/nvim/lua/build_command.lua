@@ -1,6 +1,6 @@
 local M = {}
 
-local CONFIG_PATH = vim.fn.expand("~/.config/nvim/build_containers.lua")
+local CONFIG_PATH = vim.fn.stdpath "config" .. "/build_containers.lua"
 local DEFAULT_CMD = "bd"
 local LOG_DIR = "/tmp/nvim-build-logs"
 
@@ -17,7 +17,7 @@ local function detect_project_root()
       return normalize_path(root)
     end
   end
-  return normalize_path(vim.loop.cwd())
+  return normalize_path((vim.uv or vim.loop).cwd())
 end
 
 local function load_config()

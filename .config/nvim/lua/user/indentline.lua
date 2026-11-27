@@ -1,37 +1,34 @@
 local M = {
-    "lukas-reineke/indent-blankline.nvim",
-    main = "ibl",
-    event = { "BufReadPre", "BufNewFile" },
-    opts = {
-        enabled = true,
-        exclude = {
-            filetypes = {
-                "help",
-                "startify",
-                "dashboard",
-                "lazy",
-                "neogitstatus",
-                "NvimTree",
-                "Trouble",
-                "text",
-            },
-            buftypes = {
-                "terminal",
-                "nofile"
-            }
-        },
-        indent = {
-            char = { "│" },
-        },
-        show_trailing_blankline_indent = true,
-        show_first_indent_level = true,
-        use_treesitter = true,
-    }
+  "lukas-reineke/indent-blankline.nvim",
+  main = "ibl",
+  event = { "BufReadPost", "BufNewFile" },
+  opts = {
+    enabled = true,
+    debounce = 200,
+    indent = {
+      char = "│",
+    },
+    scope = {
+      enabled = true,
+      show_start = false,
+      show_end = false,
+    },
+    exclude = {
+      filetypes = {
+        "help",
+        "alpha",
+        "dashboard",
+        "lazy",
+        "NvimTree",
+        "Trouble",
+        "text",
+      },
+      buftypes = {
+        "terminal",
+        "nofile",
+      },
+    },
+  },
 }
-
-
-function M.config()
-    require("ibl").setup()
-end
 
 return M

@@ -1,18 +1,29 @@
+local lazygit
+
 local M = {
   "akinsho/toggleterm.nvim",
-  commit = "19aad0f41f47affbba1274f05e3c067e6d718e1e",
-  event = "VeryLazy",
+  cmd = "ToggleTerm",
+  keys = {
+    { "<C-\\>", desc = "Toggle terminal" },
+    { "<leader>t", "<cmd>ToggleTerm<CR>", desc = "Toggle terminal" },
+    {
+      "<leader>gg",
+      function()
+        if not lazygit then
+          local Terminal = require("toggleterm.terminal").Terminal
+          lazygit = Terminal:new { cmd = "lazygit", hidden = true }
+        end
+        lazygit:toggle()
+      end,
+      desc = "Toggle Lazygit",
+    },
+  },
 }
 
 function M.config()
-  local status_ok, toggleterm = pcall(require, "toggleterm")
-  if not status_ok then
-    return
-  end
-
-  toggleterm.setup {
+  require("toggleterm").setup {
     size = 20,
-    open_mapping = [[<c-\>]],
+    open_mapping = [[<C-\>]],
     hide_numbers = true,
     shade_terminals = true,
     shading_factor = 2,
@@ -27,23 +38,20 @@ function M.config()
     },
   }
 
-  function _G.set_terminal_keymaps()
-    local opts = { noremap = true }
-    -- vim.api.nvim_buf_set_keymap(0, 't', '<esc>', [[<C-\><C-n>]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "<C-h>", [[<C-\><C-n><C-W>h]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "<C-j>", [[<C-\><C-n><C-W>j]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "<C-k>", [[<C-\><C-n><C-W>k]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "<C-l>", [[<C-\><C-n><C-W>l]], opts)
-  end
-
-  vim.cmd "autocmd! TermOpen term://* lua set_terminal_keymaps()"
-
-  local Terminal = require("toggleterm.terminal").Terminal
-  local lazygit = Terminal:new { cmd = "lazygit", hidden = true }
-
-  function _LAZYGIT_TOGGLE()
-    lazygit:toggle()
-  end
+  local augroup = vim.api.nvim_create_augroup("UserToggleTerm", { clear = true })
+  vim.api.nvim_create_autocmd("TermOpen", {
+    group = augroup,
+    pattern = "term://*",
+    callback = function(event)
+      local map = function(lhs, rhs)
+        vim.keymap.set("t", lhs, rhs, { buffer = event.buf, silent = true })
+      end
+      map("<C-h>", [[<C-\><C-n><C-w>h]])
+      map("<C-j>", [[<C-\><C-n><C-w>j]])
+      map("<C-k>", [[<C-\><C-n><C-w>k]])
+      map("<C-l>", [[<C-\><C-n><C-w>l]])
+    end,
+  })
 end
 
 return M

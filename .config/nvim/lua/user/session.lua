@@ -1,7 +1,6 @@
 local M = {
   "rmagatti/auto-session",
-  event = "VimEnter",
-  dependencies = { "ahmedkhalf/project.nvim" },
+  lazy = false,
 }
 
 function M.config()
@@ -9,11 +8,11 @@ function M.config()
 
   require("auto-session").setup {
     log_level = "error",
-    auto_session_root_dir = vim.fn.stdpath("data") .. "/sessions",
-    auto_session_enabled = true,
-    auto_save_enabled = true,
-    auto_restore_enabled = true,
-    auto_session_suppress_dirs = { vim.fn.expand "~", "/" },
+    root_dir = vim.fn.stdpath "data" .. "/sessions/",
+    enabled = true,
+    auto_save = true,
+    auto_restore = true,
+    suppressed_dirs = { vim.fn.expand "~", "/" },
     pre_save_cmds = {
       function()
         utils.close_terminal_buffers()

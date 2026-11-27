@@ -1,63 +1,100 @@
-vim.api.nvim_create_autocmd({ "FileType" }, {
-  pattern = { "qf", "help", "man", "lspinfo", "spectre_panel" },
-  callback = function()
-    vim.cmd [[
-      nnoremap <silent> <buffer> q :close<CR> 
-      set nobuflisted 
-    ]]
+local augroup = vim.api.nvim_create_augroup("UserAutocommands", { clear = true })
+local utils = require "utils"
+
+-- Prevent CPU/RAM spikes when opening very large files (logs, generated files, etc.)
+vim.api.nvim_create_autocmd("BufReadPre", {
+  group = augroup,
+  callback = function(event)
+    if utils.is_large_file(event.buf) then
+      vim.bo[event.buf].swapfile = false
+      vim.bo[event.buf].undofile = false
+      vim.opt_local.foldmethod = "manual"
+      vim.opt_local.foldenable = false
+      vim.opt_local.syntax = "off"
+    end
   end,
 })
 
-vim.api.nvim_create_autocmd({ "FileType" }, {
+vim.api.nvim_create_autocmd("FileType", {
+  group = augroup,
+  pattern = { "qf", "help", "man", "lspinfo", "checkhealth" },
+  callback = function(event)
+    vim.bo[event.buf].buflisted = false
+    vim.keymap.set("n", "q", "<cmd>close<CR>", { buffer = event.buf, silent = true })
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = augroup,
+  callback = function()
+    vim.opt_local.formatoptions:remove { "c", "r", "o" }
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = augroup,
   pattern = { "gitcommit", "markdown" },
   callback = function()
     vim.opt_local.wrap = true
     vim.opt_local.spell = true
   end,
 })
--- Automatically close tab/vim when nvim-tree is the last window in the tab
-vim.cmd "autocmd BufEnter * ++nested if winnr('$') == 1 && bufname() == 'NvimTree_' . tabpagenr() | quit | endif"
 
-vim.api.nvim_create_autocmd({ "VimResized" }, {
+-- Automatically close tab/vim when nvim-tree is the last window in the tab
+vim.api.nvim_create_autocmd("BufEnter", {
+  group = augroup,
+  nested = true,
+  callback = function()
+    if vim.fn.winnr "$" == 1 and vim.bo.filetype == "NvimTree" then
+      vim.cmd "quit"
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd("VimResized", {
+  group = augroup,
   callback = function()
     vim.cmd "tabdo wincmd ="
   end,
 })
 
--- Saving last position
-vim.api.nvim_create_autocmd('BufRead', {
-  callback = function(opts)
-    if not vim.api.nvim_buf_is_valid(opts.buf) then
+-- Restore last cursor position when reopening a file
+vim.api.nvim_create_autocmd("BufReadPost", {
+  group = augroup,
+  callback = function(event)
+    local buf = event.buf
+    if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" then
       return
     end
-    vim.api.nvim_create_autocmd('BufWinEnter', {
-      once = true,
-      buffer = opts.buf,
-      callback = function()
-        if not vim.api.nvim_buf_is_valid(opts.buf) then
-          return
-        end
-        local ft = vim.bo[opts.buf].filetype
-        local last_known_line = vim.api.nvim_buf_get_mark(opts.buf, '"')[1]
-        if
-          not (ft:match('commit') and ft:match('rebase'))
-          and last_known_line > 1
-          and last_known_line <= vim.api.nvim_buf_line_count(opts.buf)
-        then
-          vim.api.nvim_feedkeys([[g`"]], 'nx', false)
-        end
-      end,
-    })
+    local ft = vim.bo[buf].filetype
+    if ft:match "commit" or ft:match "rebase" then
+      return
+    end
+    local mark = vim.api.nvim_buf_get_mark(buf, '"')
+    local lcount = vim.api.nvim_buf_line_count(buf)
+    if mark[1] > 1 and mark[1] <= lcount then
+      pcall(vim.api.nvim_win_set_cursor, 0, mark)
+    end
   end,
 })
 
-vim.api.nvim_create_autocmd({ "TextYankPost" }, {
+local is_remote = (os.getenv "SSH_TTY" or os.getenv "SSH_CONNECTION") ~= nil
+
+vim.api.nvim_create_autocmd("TextYankPost", {
+  group = augroup,
   callback = function()
-    vim.highlight.on_yank { higroup = "Visual", timeout = 200 }
+    (vim.hl or vim.highlight).on_yank { higroup = "Visual", timeout = 200 }
+    if is_remote and vim.v.event.operator == "y" and vim.v.event.regname == "" then
+      local lines = vim.v.event.regcontents
+      if lines and #lines > 0 then
+        require("vim.ui.clipboard.osc52").copy "+"(lines)
+      end
+    end
   end,
 })
 
-vim.api.nvim_create_autocmd({ "SessionLoadPost" }, {
+vim.api.nvim_create_autocmd("SessionLoadPost", {
+  group = augroup,
   callback = function()
     vim.schedule(function()
       for _, buf in ipairs(vim.api.nvim_list_bufs()) do
@@ -73,16 +110,12 @@ vim.api.nvim_create_autocmd({ "SessionLoadPost" }, {
   end,
 })
 
-vim.api.nvim_create_autocmd({ "BufWritePost" }, {
-  pattern = { "*.java" },
+vim.api.nvim_create_autocmd("FileType", {
+  group = augroup,
+  pattern = { "cpp" },
   callback = function()
-    vim.lsp.codelens.refresh()
-  end,
-})
-
-vim.api.nvim_create_autocmd({ "FileType" }, {
-  pattern= {"cpp"},
-  callback = function()
-    vim.cmd "set keywordprg=cppman"
+    if vim.fn.executable "cppman" == 1 then
+      vim.opt_local.keywordprg = "cppman"
+    end
   end,
 })

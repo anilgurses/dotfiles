@@ -1,6 +1,7 @@
 local M = {
-    "wakatime/vim-wakatime",
-    event = { "BufReadPost", "BufNewFile" },
+  "wakatime/vim-wakatime",
+  enabled = false,
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 return M

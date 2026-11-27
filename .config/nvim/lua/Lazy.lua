@@ -1,40 +1,40 @@
+local uv = vim.uv or vim.loop
 local lazypath = vim.fn.stdpath "data" .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
+if not uv.fs_stat(lazypath) then
   vim.fn.system {
     "git",
     "clone",
     "--filter=blob:none",
     "https://github.com/folke/lazy.nvim.git",
-    "--branch=stable", -- latest stable release
+    "--branch=stable",
     lazypath,
   }
 end
 vim.opt.rtp:prepend(lazypath)
 
--- example using a list of specs with the default options
-vim.g.mapleader = " " -- make sure to set `mapleader` before lazy so your mappings are correct
+vim.g.mapleader = " "
+vim.g.maplocalleader = " "
 
--- load lazy
 require("lazy").setup("user", {
   install = { colorscheme = { require("user.colorscheme").name } },
   defaults = { lazy = true, version = false },
   -- Keep lockfile machine-local to avoid cross-machine migration breakage.
-  lockfile = vim.fn.stdpath("state") .. "/lazy-lock.json",
-  ui = { wrap = "true" },
-  checker = { enabled = true, notify = false },
-  change_detection = { enabled = true },
+  lockfile = vim.fn.stdpath "state" .. "/lazy-lock.json",
+  ui = { wrap = true },
+  checker = { enabled = false, notify = false },
+  change_detection = { enabled = false, notify = false },
   debug = false,
   performance = {
     rtp = {
       disabled_plugins = {
-        -- "gzip", -- Plugin for editing compressed files.
-        -- "matchit", -- What is it?
-        --  "matchparen", -- Plugin for showing matching parens
-        --  "netrwPlugin", -- Handles file transfers and remote directory listing across a network
-        --  "tarPlugin", -- Plugin for browsing tar files
-        --  "tohtml", -- Converting a syntax highlighted file to HTML
-        --  "tutor", -- Teaching?
-        --  "zipPlugin", -- Handles browsing zipfiles
+        "gzip",
+        "matchit",
+        "matchparen",
+        "netrwPlugin",
+        "tarPlugin",
+        "tohtml",
+        "tutor",
+        "zipPlugin",
       },
     },
   },

@@ -1,11 +1,7 @@
 local M = {
   "nvim-tree/nvim-web-devicons",
-  event = "VeryLazy",
-  commit = "a1425903ab52a0a0460622519e827f224e5b4fee"
-}
-
-function M.config()
-  require("nvim-web-devicons").setup {
+  lazy = true,
+  opts = {
     override = {
       zsh = {
         icon = "",
@@ -16,7 +12,7 @@ function M.config()
     },
     color_icons = true,
     default = true,
-  }
-end
+  },
+}
 
 return M

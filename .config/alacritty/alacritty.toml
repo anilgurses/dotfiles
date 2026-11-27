@@ -31,4 +31,4 @@ x = 2
 y = 2
 
 [general]
-import = ["/home/agrses/.config/alacritty/themes/themes/gruvbox_dark.toml"]
+import = ["~/.config/alacritty/themes/themes/gruvbox_dark.toml"]

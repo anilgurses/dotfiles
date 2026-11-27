@@ -1,17 +1,24 @@
 return {
-  'saghen/blink.cmp',
-  dependencies = { 'rafamadriz/friendly-snippets' },
-  version = '1.*',
+  "saghen/blink.cmp",
+  event = { "InsertEnter", "CmdlineEnter" },
+  dependencies = { "rafamadriz/friendly-snippets" },
+  version = "1.*",
   opts = {
-    keymap = { preset = 'default' },
+    keymap = { preset = "default" },
     appearance = {
-      nerd_font_variant = 'mono'
+      nerd_font_variant = "mono",
     },
     completion = { documentation = { auto_show = false } },
     sources = {
-      default = { 'lsp', 'path', 'snippets', 'buffer' },
+      default = { "lsp", "path", "snippets", "buffer" },
+      providers = {
+        buffer = {
+          min_keyword_length = 3,
+          max_items = 5,
+        },
+      },
     },
-    fuzzy = { implementation = "prefer_rust_with_warning" }
+    fuzzy = { implementation = "prefer_rust_with_warning" },
   },
-  opts_extend = { "sources.default" }
+  opts_extend = { "sources.default" },
 }

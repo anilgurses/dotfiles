@@ -44,3 +44,6 @@ plugin/packer_compiled.lua
 java-debug/
 vscode-java-test/
 lazy-lock.json
+build_containers.lua
+build_containers.local.lua
+!build_containers.lua.example

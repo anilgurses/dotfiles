@@ -6,9 +6,12 @@ return {
       },
       workspace = {
         library = {
-          [vim.fn.expand "$VIMRUNTIME/lua"] = true,
+          [vim.env.VIMRUNTIME .. "/lua"] = true,
           [vim.fn.stdpath "config" .. "/lua"] = true,
         },
+        checkThirdParty = false,
+        maxPreload = 1000,
+        preloadFileSize = 150,
       },
       telemetry = {
         enable = false,

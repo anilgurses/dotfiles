@@ -1,64 +1,88 @@
 local M = {
-    "neovim/nvim-lspconfig",
-    event = { "BufReadPre", "BufNewFile" },
-    dependencies = { "saghen/blink.cmp" },
+  "neovim/nvim-lspconfig",
+  event = { "BufReadPre", "BufNewFile" },
+  dependencies = {
+    "mason-org/mason.nvim",
+    "saghen/blink.cmp",
+  },
 }
 
+local function lsp_keymaps(bufnr)
+  local map = function(lhs, rhs, desc)
+    vim.keymap.set("n", lhs, rhs, { buffer = bufnr, silent = true, desc = desc })
+  end
+
+  map("gD", vim.lsp.buf.declaration, "Go to declaration")
+  map("gd", vim.lsp.buf.definition, "Go to definition")
+  map("<C-LeftMouse>", "<LeftMouse><cmd>lua vim.lsp.buf.definition()<CR>", "Go to definition (Ctrl+click)")
+  map("K", vim.lsp.buf.hover, "Hover documentation")
+  map("gI", vim.lsp.buf.implementation, "Go to implementation")
+  map("gr", vim.lsp.buf.references, "List references")
+  map("gl", vim.diagnostic.open_float, "Line diagnostics")
+  map("<leader>li", "<cmd>LspInfo<CR>", "LSP Info")
+  map("<leader>lI", "<cmd>Mason<CR>", "Mason")
+  map("<leader>la", vim.lsp.buf.code_action, "Code action")
+  map("<leader>lj", function()
+    vim.diagnostic.jump { count = 1, float = true }
+  end, "Next diagnostic")
+  map("<leader>lk", function()
+    vim.diagnostic.jump { count = -1, float = true }
+  end, "Previous diagnostic")
+  map("<leader>lr", vim.lsp.buf.rename, "Rename symbol")
+  map("<leader>ls", vim.lsp.buf.signature_help, "Signature help")
+  map("<leader>lq", vim.diagnostic.setloclist, "Diagnostics to loclist")
+end
+
 function M.config()
-    local capabilities = require("blink.cmp").get_lsp_capabilities()
-    capabilities.textDocument.completion.completionItem.snippetSupport = true
-    capabilities.textDocument.foldingRange = {
-        dynamicRegistration = false,
-        lineFoldingOnly = true,
+  vim.lsp.log.set_level "error"
+
+  local capabilities = require("blink.cmp").get_lsp_capabilities()
+  capabilities.textDocument.completion.completionItem.snippetSupport = true
+  capabilities.textDocument.foldingRange = {
+    dynamicRegistration = false,
+    lineFoldingOnly = true,
+  }
+  -- Disable recursive libuv/inotify file watchers across large project trees.
+  capabilities.workspace = vim.tbl_deep_extend("force", capabilities.workspace or {}, {
+    didChangeWatchedFiles = {
+      dynamicRegistration = false,
+    },
+  })
+
+  local augroup = vim.api.nvim_create_augroup("UserLspAttach", { clear = true })
+  vim.api.nvim_create_autocmd("LspAttach", {
+    group = augroup,
+    callback = function(event)
+      local client = vim.lsp.get_client_by_id(event.data.client_id)
+      if client and (client.name == "ts_ls" or client.name == "lua_ls") then
+        client.server_capabilities.documentFormattingProvider = false
+      end
+      lsp_keymaps(event.buf)
+    end,
+  })
+
+  local use_native = vim.lsp.config ~= nil
+  local lspconfig = not use_native and require "lspconfig" or nil
+
+  for _, server in ipairs(require("utils").servers) do
+    local opts = {
+      capabilities = capabilities,
     }
 
-    local function lsp_keymaps(bufnr)
-        local opts = { noremap = true, silent = true }
-        local keymap = vim.api.nvim_buf_set_keymap
-        keymap(bufnr, "n", "gD", "<cmd>lua vim.lsp.buf.declaration()<CR>", opts)
-        keymap(bufnr, "n", "gd", "<cmd>lua vim.lsp.buf.definition()<CR>", opts)
-        keymap(bufnr, "n", "K", "<cmd>lua vim.lsp.buf.hover()<CR>", opts)
-        keymap(bufnr, "n", "gI", "<cmd>lua vim.lsp.buf.implementation()<CR>", opts)
-        keymap(bufnr, "n", "gr", "<cmd>lua vim.lsp.buf.references()<CR>", opts)
-        keymap(bufnr, "n", "gl", "<cmd>lua vim.diagnostic.open_float()<CR>", opts)
-        keymap(bufnr, "n", "<leader>li", "<cmd>LspInfo<cr>", opts)
-        keymap(bufnr, "n", "<leader>lI", "<cmd>Mason<cr>", opts)
-        keymap(bufnr, "n", "<leader>la", "<cmd>lua vim.lsp.buf.code_action()<cr>", opts)
-        keymap(bufnr, "n", "<leader>lj", "<cmd>lua vim.diagnostic.goto_next({buffer=0})<cr>", opts)
-        keymap(bufnr, "n", "<leader>lk", "<cmd>lua vim.diagnostic.goto_prev({buffer=0})<cr>", opts)
-        keymap(bufnr, "n", "<leader>lr", "<cmd>lua vim.lsp.buf.rename()<cr>", opts)
-        keymap(bufnr, "n", "<leader>ls", "<cmd>lua vim.lsp.buf.signature_help()<CR>", opts)
-        keymap(bufnr, "n", "<leader>lq", "<cmd>lua vim.diagnostic.setloclist()<CR>", opts)
+    server = vim.split(server, "@")[1]
+
+    local ok, conf_opts = pcall(require, "settings." .. server)
+    if ok then
+      opts = vim.tbl_deep_extend("force", opts, conf_opts)
     end
 
-    local lspconfig = require "lspconfig"
-    local on_attach = function(client, bufnr)
-        if client.name == "ts_ls" or client.name == "lua_ls" then
-            client.server_capabilities.documentFormattingProvider = false
-        end
-        lsp_keymaps(bufnr)
+    if use_native then
+      vim.lsp.config(server, opts)
+      vim.lsp.enable(server)
+    else
+      lspconfig[server].setup(opts)
     end
-
-    for _, server in ipairs(require("utils").servers) do
-        Opts = {
-            on_attach = on_attach,
-            capabilities = capabilities,
-        }
-
-        server = vim.split(server, "@")[1]
-
-        local require_ok, conf_opts = pcall(require, "settings." .. server)
-        if require_ok then
-            Opts = vim.tbl_deep_extend("force", Opts, conf_opts)
-        end
-
-        if vim.lsp.config then
-            vim.lsp.config(server, Opts)
-            vim.lsp.enable(server)
-        else
-            lspconfig[server].setup(Opts)
-        end
-    end
+  end
 end
 
 return M

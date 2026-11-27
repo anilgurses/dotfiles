@@ -13,6 +13,7 @@ function M.config()
   vim.o.foldenable = true
 
   local ufo = require("ufo")
+  local utils = require("utils")
 
   vim.keymap.set("n", "zR", ufo.openAllFolds, { desc = "Open all folds" })
   vim.keymap.set("n", "zM", ufo.closeAllFolds, { desc = "Close all folds" })
@@ -28,7 +29,7 @@ function M.config()
 
   ufo.setup({
     provider_selector = function(bufnr, filetype, buftype)
-      if buftype ~= "" then
+      if buftype ~= "" or utils.is_large_file(bufnr) then
         return ""
       end
 
